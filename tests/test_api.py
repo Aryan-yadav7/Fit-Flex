@@ -36,7 +36,7 @@ def test_health_and_home(client: TestClient):
 
     home = client.get("/")
     assert home.status_code == 200
-    assert "IronLog" in home.text
+    assert "Fit&amp;Flex" in home.text or "Fit&Flex" in home.text
 
 
 def test_overview_seeded(client: TestClient):
@@ -501,3 +501,47 @@ def test_email_registration_verification_and_friend_privacy(client: TestClient, 
     assert alice_pub["recent_sessions"] == []
     feed = client.get("/api/feed").json()["items"]
     assert not any(i["user_id"] == alice_id and i["item_type"] == "session" for i in feed)
+
+
+def test_render_database_url_normalization_and_resend_email(monkeypatch):
+    from app.database import normalize_database_url
+    from app.services import auth_service
+
+    assert (
+        normalize_database_url("postgres://user:pass@host:5432/fitflex")
+        == "postgresql+psycopg://user:pass@host:5432/fitflex"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@host:5432/fitflex")
+        == "postgresql+psycopg://user:pass@host:5432/fitflex"
+    )
+    assert (
+        normalize_database_url("sqlite:////var/data/ironlog.db")
+        == "sqlite:////var/data/ironlog.db"
+    )
+
+    captured: dict = {}
+
+    class DummyResp:
+        status_code = 200
+        text = '{"id": "email_123"}'
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["json"] = json
+        return DummyResp()
+
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_key")
+    monkeypatch.setenv("RESEND_FROM", "Fit&Flex <noreply@example.com>")
+    monkeypatch.setattr(auth_service.httpx, "post", fake_post)
+
+    assert auth_service.is_email_delivery_configured() is True
+    sent, mode = auth_service.send_verification_email(
+        "runner@example.com", "runner", "123456", "https://fitandflex.onrender.com/api/auth/verify?token=abc"
+    )
+    assert sent is True
+    assert mode == "resend"
+    assert captured["url"] == "https://api.resend.com/emails"
+    assert captured["json"]["to"] == ["runner@example.com"]
+    assert "123456" in captured["json"]["text"]

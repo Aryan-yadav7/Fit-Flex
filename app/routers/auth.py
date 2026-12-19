@@ -27,6 +27,7 @@ from app.services.auth_service import (
     generate_verification_bundle,
     get_current_user,
     hash_password,
+    is_email_delivery_configured,
     send_verification_email,
     verify_password,
 )
@@ -106,12 +107,30 @@ def _activate_pending_user(db: Session, pending: PendingRegistration) -> User:
     return user
 
 
+def _resolve_base_url(request: Request) -> str:
+    override = os.environ.get("APP_BASE_URL", "").strip().rstrip("/")
+    if override:
+        return override
+    return str(request.base_url).rstrip("/")
+
+
+def _set_session_cookie(response: Response, request: Request, token: str) -> None:
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=(request.url.scheme == "https"),
+        max_age=30 * 24 * 3600,
+    )
+
+
 @router.get("/me")
 def auth_me(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    smtp_configured = bool(os.environ.get("SMTP_HOST", "").strip())
+    smtp_configured = is_email_delivery_configured()
     default_user = db.get(User, DEFAULT_LOCAL_USER_ID)
     can_claim = bool(default_user and default_user.is_local_default)
     return {
@@ -184,7 +203,7 @@ def register(
 
     db.flush()
 
-    base_url = str(request.base_url).rstrip("/")
+    base_url = _resolve_base_url(request)
     verify_url = f"{base_url}/api/auth/verify?token={token}"
     try:
         sent_smtp, mode = send_verification_email(email, username, code, verify_url)
@@ -206,6 +225,7 @@ def register(
 @router.post("/verify-email", response_model=UserAccountOut)
 def verify_email_code(
     payload: VerifyEmailRequest,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
 ) -> UserAccountOut:
@@ -229,18 +249,13 @@ def verify_email_code(
     user = _activate_pending_user(db, pending)
 
     session_tok = create_session_token(user.id)
-    response.set_cookie(
-        key=SESSION_COOKIE_NAME,
-        value=session_tok,
-        httponly=True,
-        samesite="lax",
-        max_age=30 * 24 * 3600,
-    )
+    _set_session_cookie(response, request, session_tok)
     return _to_account_out(db, user)
 
 
 @router.get("/verify")
 def verify_email_link(
+    request: Request,
     token: str = Query(..., min_length=8),
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
@@ -258,13 +273,7 @@ def verify_email_link(
 
     redirect = RedirectResponse(url="/?verified=1", status_code=302)
     session_tok = create_session_token(user.id)
-    redirect.set_cookie(
-        key=SESSION_COOKIE_NAME,
-        value=session_tok,
-        httponly=True,
-        samesite="lax",
-        max_age=30 * 24 * 3600,
-    )
+    _set_session_cookie(redirect, request, session_tok)
     return redirect
 
 
@@ -290,7 +299,7 @@ def resend_verification(
     pending.verification_expires_at = expires_at
     db.commit()
 
-    base_url = str(request.base_url).rstrip("/")
+    base_url = _resolve_base_url(request)
     verify_url = f"{base_url}/api/auth/verify?token={token}"
     sent_smtp, mode = send_verification_email(email, pending.username, code, verify_url)
 
@@ -304,6 +313,7 @@ def resend_verification(
 @router.post("/login", response_model=UserAccountOut)
 def login(
     payload: LoginRequest,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
 ) -> UserAccountOut:
@@ -333,13 +343,7 @@ def login(
         )
 
     token = create_session_token(user.id)
-    response.set_cookie(
-        key=SESSION_COOKIE_NAME,
-        value=token,
-        httponly=True,
-        samesite="lax",
-        max_age=30 * 24 * 3600,
-    )
+    _set_session_cookie(response, request, token)
     return _to_account_out(db, user)
 
 

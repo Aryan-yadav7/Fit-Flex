@@ -1,4 +1,4 @@
-# IronLog — Personal Strength & Workout Tracker (FastAPI)
+# Fit&Flex — Personal Fitness & Training Tracker (FastAPI)
 
 A local-first personal workout logger rewritten in **FastAPI + SQLite**, featuring an understated editorial UI (light & dark themes), exercise-isolated progress graphing, side-by-side session comparison, plateau detection, hypertrophy volume targets, and a barbell plate calculator.
 
@@ -21,7 +21,7 @@ A local-first personal workout logger rewritten in **FastAPI + SQLite**, featuri
   - Automatic **Distance PR**, **Pace PR**, and **5K+ Pace PR** detection, **8-week mileage chart**, **Riegel Race Time Predictor** (`5K`–`Marathon`), **Shoe Mileage**, and CSV export.
 - **Friends & Accounts (Email + Password + Verification)**:
   - Register with email, `@username`, and password (`PBKDF2-HMAC-SHA256`), with 6-digit email verification (uses SMTP when `SMTP_HOST` is set, or dev-mode verification code locally).
-  - Add friends by `@username`, email, or private Friend Code (`IRON-XXXX`), accept/decline friend requests, inspect friends' stats & recent sessions, cheer activities with kudos, and compare weekly workouts/mileage on the leaderboard.
+  - Add friends by `@username`, email, or private Friend Code (`IRON-XXXX`), preview/accept/decline friend requests, search and inspect privacy-filtered profiles, cheer activities with kudos, and compare weekly rankings on **Workouts**, **Running**, and **Combined** leaderboards.
   - Granular **Privacy Controls** in Profile Setup (hide workouts, runs, PRs, bodyweight, calories, or search discoverability from friends).
 - **Exercise Progress & Compare**:
   - Isolate any exercise to view its **Over-Time Graph** (`Max Weight`, `Est. 1RM`, `Volume`, `Relative Strength ×BW`) with timeframe filters (`1M`, `3M`, `6M`, `ALL`) and PR markers.
@@ -84,3 +84,34 @@ A local-first personal workout logger rewritten in **FastAPI + SQLite**, featuri
   ```bash
   python -m pytest -v
   ```
+
+---
+
+## Deploy on Render
+
+This repository includes a [`render.yaml`](render.yaml) Blueprint ready for Render.
+
+### 1. Push your repo to GitHub
+Make sure `.env` and `ironlog.db` are **not** committed (both are already listed in `.gitignore`).
+
+### 2. Create the Web Service on Render
+- Go to **Render Dashboard → New → Blueprint** (or **New → Web Service**) and connect your GitHub repository.
+- If creating manually instead of via Blueprint:
+  - **Runtime**: Python 3 (`PYTHON_VERSION=3.12.8`)
+  - **Build Command**: `pip install -r requirements.txt`
+  - **Start Command**:
+    ```bash
+    uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    ```
+  - **Health Check Path**: `/health`
+
+### 3. Configure Persistent Storage (Required so data survives redeploys)
+Render's free web service filesystem resets on redeploy/restart. Choose either option:
+- **Free Tier (PostgreSQL)**: Create a free PostgreSQL database (Render Postgres, [Neon](https://neon.tech), or [Supabase](https://supabase.com)) and set `DATABASE_URL` in Render's **Environment** tab. (`postgres://` and `postgresql://` URLs are automatically configured for `psycopg`.)
+- **Starter+ Plan (SQLite Disk)**: Attach a Render Persistent Disk mounted at `/var/data` and set `IRONLOG_DB_URL=sqlite:////var/data/ironlog.db`.
+
+### 4. Set Environment Variables on Render
+- `IRONLOG_SECRET_KEY`: Random secret string (auto-generated if using `render.yaml`).
+- **Email Verification**:
+  - **Free Web Service**: Render blocks outbound SMTP ports (`25`, `465`, `587`). Set `RESEND_API_KEY` (and optionally `RESEND_FROM`) from [Resend](https://resend.com) to send verification emails over HTTPS.
+  - **Paid Web Service**: You can use either `RESEND_API_KEY` or Gmail SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`).

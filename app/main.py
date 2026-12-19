@@ -29,9 +29,9 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="IronLog — Personal Workout Logger",
-    description="FastAPI + SQLite personal strength tracker with exercise comparison, plateau detection, and hypertrophy analytics.",
-    version="2.0.0",
+    title="Fit&Flex — Personal Fitness & Training Tracker",
+    description="FastAPI + SQLite personal strength, home workout, running, and social fitness tracker.",
+    version="2.1.0",
     lifespan=lifespan,
 )
 

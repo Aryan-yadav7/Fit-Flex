@@ -34,6 +34,9 @@
     overview: null,
     exercises: [],
     routines: [],
+    // Profile & Train sub-views
+    profileSubTab: "summary",
+    trainSubTab: "workout",
     // Friends & social state
     friendsData: null,
     feedItems: [],
@@ -475,10 +478,12 @@
       btn.classList.toggle("active", btn.dataset.tab === tab);
     });
     if (tab === "profile") await loadBaseData();
-    if (tab === "running") await loadRunsData();
+    if (tab === "train") {
+      if (state.trainSubTab === "running") await loadRunsData();
+      if (state.trainSubTab === "plates") await loadPlateCalc();
+    }
     if (tab === "friends") await loadFriendsData();
     if (tab === "progress") await loadProgressData();
-    if (tab === "plates") await loadPlateCalc();
     render();
   }
 
@@ -487,12 +492,40 @@
     const root = document.getElementById("view-root");
     if (!root) return;
     if (state.tab === "profile") renderProfile(root);
-    else if (state.tab === "log") renderLog(root);
-    else if (state.tab === "running") renderRunning(root);
+    else if (state.tab === "train") renderTrain(root);
     else if (state.tab === "friends") renderFriends(root);
     else if (state.tab === "progress") renderProgress(root);
     else if (state.tab === "library") renderLibrary(root);
-    else if (state.tab === "plates") renderPlatesView(root);
+  }
+
+  function renderTrain(root) {
+    root.innerHTML = `
+      <div class="stack-lg">
+        <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+          <div class="segmented" role="tablist" aria-label="Training tools">
+            <button class="train-subtab ${state.trainSubTab === "workout" ? "active" : ""}" data-sub="workout">Workout</button>
+            <button class="train-subtab ${state.trainSubTab === "running" ? "active" : ""}" data-sub="running">Running</button>
+            <button class="train-subtab ${state.trainSubTab === "plates" ? "active" : ""}" data-sub="plates">Plate Calc</button>
+          </div>
+        </div>
+        <div id="train-subroot"></div>
+      </div>
+    `;
+
+    root.querySelectorAll(".train-subtab").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        state.trainSubTab = btn.dataset.sub;
+        if (state.trainSubTab === "running") await loadRunsData();
+        if (state.trainSubTab === "plates") await loadPlateCalc();
+        render();
+      });
+    });
+
+    const subroot = document.getElementById("train-subroot");
+    if (!subroot) return;
+    if (state.trainSubTab === "workout") renderLog(subroot);
+    else if (state.trainSubTab === "running") renderRunning(subroot);
+    else if (state.trainSubTab === "plates") renderPlatesView(subroot);
   }
 
   // ------------------------------------------------------------------
@@ -1135,7 +1168,18 @@
           </div>
         </div>
 
-        <!-- Consistency: 16-week Heatmap + This Week Strip -->
+        <!-- Sub-view Switcher -->
+        <div class="row-between" style="flex-wrap:wrap;gap:10px;">
+          <div class="segmented" role="tablist" aria-label="Profile sections">
+            <button class="pf-subtab ${state.profileSubTab === "summary" ? "active" : ""}" data-sub="summary">Summary</button>
+            <button class="pf-subtab ${state.profileSubTab === "volume" ? "active" : ""}" data-sub="volume">Volume &amp; Body</button>
+            <button class="pf-subtab ${state.profileSubTab === "history" ? "active" : ""}" data-sub="history">PRs &amp; History</button>
+          </div>
+        </div>
+
+        ${
+          state.profileSubTab === "summary"
+            ? `<!-- Consistency: 16-week Heatmap + This Week Strip -->
         <div class="grid-2">
           <div class="card stack-md">
             <div class="row-between">
@@ -1188,9 +1232,11 @@
             </div>
             <div id="ov-load-chart"></div>
           </div>
-        </div>
+        </div>` : ""}
 
-        <!-- Weekly Muscle Group Volume + Bodyweight Log -->
+        ${
+          state.profileSubTab === "volume"
+            ? `<!-- Weekly Muscle Group Volume + Bodyweight Log -->
         <div class="grid-2">
           <div class="card stack-md">
             <div class="row-between">
@@ -1271,9 +1317,11 @@
                 : ""
             }
           </div>
-        </div>
+        </div>` : ""}
 
-        <!-- PR Trophy Timeline + Recent Sessions -->
+        ${
+          state.profileSubTab === "history"
+            ? `<!-- PR Trophy Timeline + Recent Sessions -->
         <div class="grid-2">
           <div class="card stack-md">
             <div class="row-between">
@@ -1333,38 +1381,53 @@
                   </div>`
             }
           </div>
-        </div>
+        </div>` : ""}
       </div>
     `;
 
-    document.getElementById("ov-start-btn")?.addEventListener("click", () => switchTab("log"));
+    document.getElementById("ov-start-btn")?.addEventListener("click", () => {
+      state.trainSubTab = "workout";
+      switchTab("train");
+    });
     document.getElementById("pf-setup-btn")?.addEventListener("click", openProfileSetupModal);
     document.getElementById("pf-banner-btn")?.addEventListener("click", openProfileSetupModal);
-
-    mountBarChart(document.getElementById("ov-load-chart"), {
-      bars: weekly_volume_trend.map((w) => ({
-        label: w.label,
-        value: w.volume_kg,
-        sessions: w.sessions,
-      })),
-      height: 150,
+    root.querySelectorAll(".pf-subtab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.profileSubTab = btn.dataset.sub;
+        render();
+      });
     });
 
-    mountLineChart(document.getElementById("bw-chart"), {
-      points: bodyweight.entries.map((b) => ({
-        label: fmtShort(b.date),
-        value: b.weight_kg,
-        subLabel: b.note || undefined,
-      })),
-      secondaryPoints: bodyweight.entries.map((b) => ({
-        label: fmtShort(b.date),
-        value: b.moving_avg_7d,
-      })),
-      secondaryLabel: "7d Avg",
-      unit: "kg",
-      height: 165,
-      emptyText: "Log bodyweight entries to plot daily + 7-day trend.",
-    });
+    const ovLoadEl = document.getElementById("ov-load-chart");
+    if (ovLoadEl) {
+      mountBarChart(ovLoadEl, {
+        bars: weekly_volume_trend.map((w) => ({
+          label: w.label,
+          value: w.volume_kg,
+          sessions: w.sessions,
+        })),
+        height: 150,
+      });
+    }
+
+    const bwChartEl = document.getElementById("bw-chart");
+    if (bwChartEl) {
+      mountLineChart(bwChartEl, {
+        points: bodyweight.entries.map((b) => ({
+          label: fmtShort(b.date),
+          value: b.weight_kg,
+          subLabel: b.note || undefined,
+        })),
+        secondaryPoints: bodyweight.entries.map((b) => ({
+          label: fmtShort(b.date),
+          value: b.moving_avg_7d,
+        })),
+        secondaryLabel: "7d Avg",
+        unit: "kg",
+        height: 165,
+        emptyText: "Log bodyweight entries to plot daily + 7-day trend.",
+      });
+    }
 
     document.getElementById("bw-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -3782,6 +3845,7 @@
           </label>
           <button class="btn" id="reset-sample-btn">Reset Sample History</button>
           <button class="btn" id="clear-logs-btn" style="color:var(--negative);">Clear Logs (Keep Routines)</button>
+          <a href="/docs" target="_blank" rel="noopener" class="btn btn-ghost" style="text-decoration:none;">API Docs ↗</a>
         </div>
       </div>
     `;
@@ -3968,7 +4032,7 @@
 
     await loadBaseData();
     if (new URLSearchParams(window.location.search).get("verified") === "1") {
-      toast("Email verified! Welcome to IronLog.");
+      toast("Email verified! Welcome to Fit&Flex.");
       window.history.replaceState({}, "", "/");
     }
     render();

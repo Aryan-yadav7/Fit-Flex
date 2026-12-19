@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>IronLog — Personal Strength &amp; Workout Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Fit&amp;Flex — Personal Fitness Tracker</title>
     <link rel="stylesheet" href="/static/css/app.css" />
   </head>
   <body>
@@ -19,8 +19,8 @@
               </svg>
             </span>
             <div>
-              <div class="brand-name">IronLog</div>
-              <div class="brand-sub">Training Notebook</div>
+              <div class="brand-name">Fit&amp;Flex</div>
+              <div class="brand-sub">Training &amp; Progress</div>
             </div>
           </div>
 
@@ -29,31 +29,23 @@
               <span class="nav-icon" data-icon="profile"></span>
               <span>Profile</span>
             </button>
-            <button class="side-link" data-tab="log">
+            <button class="side-link" data-tab="train">
               <span class="nav-icon" data-icon="log"></span>
-              <span>Log Session</span>
+              <span>Train</span>
               <span id="active-session-dot" class="live-dot hidden" title="Session in progress"></span>
             </button>
-            <button class="side-link" data-tab="running">
-              <span class="nav-icon" data-icon="running"></span>
-              <span>Running Log</span>
+            <button class="side-link" data-tab="progress">
+              <span class="nav-icon" data-icon="progress"></span>
+              <span>Progress</span>
             </button>
             <button class="side-link" data-tab="friends">
               <span class="nav-icon" data-icon="friends"></span>
               <span>Friends</span>
               <span id="friend-req-badge" class="badge badge-accent num hidden" style="margin-left:auto;padding:1px 6px;font-size:10.5px;"></span>
             </button>
-            <button class="side-link" data-tab="progress">
-              <span class="nav-icon" data-icon="progress"></span>
-              <span>Progress &amp; Compare</span>
-            </button>
             <button class="side-link" data-tab="library">
               <span class="nav-icon" data-icon="library"></span>
-              <span>Routines &amp; Library</span>
-            </button>
-            <button class="side-link" data-tab="plates">
-              <span class="nav-icon" data-icon="plates"></span>
-              <span>Plate Calculator</span>
+              <span>Library</span>
             </button>
           </nav>
         </div>
@@ -73,7 +65,7 @@
               <span class="num" id="sb-streak">—</span>
             </div>
             <div class="sidebar-metric-row">
-              <span class="muted-label">Bodyweight</span>
+              <span class="muted-label">Weight</span>
               <span class="num" id="sb-bw">—</span>
             </div>
           </div>
@@ -85,9 +77,6 @@
             <button id="theme-toggle" class="btn btn-ghost btn-sm" style="width: 100%; justify-content: flex-start;">
               <span id="theme-label">Dark Mode</span>
             </button>
-            <a href="/docs" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="width: 100%; justify-content: flex-start; text-decoration: none;">
-              <span>API Docs (/docs)</span>
-            </a>
           </div>
         </div>
       </aside>
@@ -100,7 +89,7 @@
               <path d="m6.5 6.5 11 11"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/>
             </svg>
           </span>
-          <span class="brand-name">IronLog</span>
+          <span class="brand-name">Fit&amp;Flex</span>
         </div>
         <div class="row" style="gap: 6px;">
           <button id="mobile-auth-btn" class="btn btn-ghost btn-sm">Account</button>
@@ -111,19 +100,32 @@
       <!-- Main Workspace -->
       <main class="workspace">
         <div id="view-root" class="workspace-inner">
-          <div class="loading-state">Loading training notebook…</div>
+          <div class="loading-state">Loading Fit&amp;Flex…</div>
         </div>
       </main>
 
-      <!-- Mobile Bottom Nav -->
+      <!-- Mobile Bottom Nav (5 clean tabs with icons) -->
       <nav class="mobile-nav" aria-label="Mobile navigation">
-        <button class="mobile-link active" data-tab="profile">Profile</button>
-        <button class="mobile-link" data-tab="log">Log</button>
-        <button class="mobile-link" data-tab="running">Run</button>
-        <button class="mobile-link" data-tab="friends">Friends</button>
-        <button class="mobile-link" data-tab="progress">Progress</button>
-        <button class="mobile-link" data-tab="library">Library</button>
-        <button class="mobile-link" data-tab="plates">Plates</button>
+        <button class="mobile-link active" data-tab="profile">
+          <span class="nav-icon" data-icon="profile"></span>
+          <span>Profile</span>
+        </button>
+        <button class="mobile-link" data-tab="train">
+          <span class="nav-icon" data-icon="log"></span>
+          <span>Train</span>
+        </button>
+        <button class="mobile-link" data-tab="progress">
+          <span class="nav-icon" data-icon="progress"></span>
+          <span>Progress</span>
+        </button>
+        <button class="mobile-link" data-tab="friends">
+          <span class="nav-icon" data-icon="friends"></span>
+          <span>Friends</span>
+        </button>
+        <button class="mobile-link" data-tab="library">
+          <span class="nav-icon" data-icon="library"></span>
+          <span>Library</span>
+        </button>
       </nav>
     </div>
 

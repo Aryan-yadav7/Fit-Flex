@@ -13,6 +13,7 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Optional
 
+import httpx
 from dotenv import load_dotenv
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
@@ -91,6 +92,13 @@ def generate_verification_bundle() -> tuple[str, str, str]:
     return code, token, expires_at
 
 
+def is_email_delivery_configured() -> bool:
+    return bool(
+        os.environ.get("RESEND_API_KEY", "").strip()
+        or os.environ.get("SMTP_HOST", "").strip()
+    )
+
+
 def send_verification_email(
     to_email: str,
     username: str,
@@ -98,13 +106,58 @@ def send_verification_email(
     verify_url: str,
 ) -> tuple[bool, str]:
     """
-    Sends a verification email via SMTP when SMTP_HOST is configured.
-    Returns (sent_via_smtp, delivery_mode). Never exposes codes to the API response.
+    Sends a verification email via Resend HTTP API (when RESEND_API_KEY is set)
+    or SMTP (when SMTP_HOST is configured).
+    Returns (sent, delivery_mode). Never exposes codes to the API response.
     """
     if "PYTEST_CURRENT_TEST" not in os.environ:
         env_path = Path(BASE_DIR) / ".env"
         if env_path.exists():
             load_dotenv(dotenv_path=env_path, override=True)
+
+    text_body = (
+        f"Hi @{username},\n\n"
+        f"Your Fit&Flex email verification code is: {code}\n\n"
+        f"Or verify by opening this link:\n{verify_url}\n\n"
+        f"This code expires in 30 minutes.\n"
+    )
+
+    resend_key = os.environ.get("RESEND_API_KEY", "").strip()
+    if resend_key:
+        resend_from = (
+            os.environ.get("RESEND_FROM", "").strip()
+            or os.environ.get("SMTP_FROM", "").strip()
+            or "Fit&Flex <onboarding@resend.dev>"
+        )
+        try:
+            resp = httpx.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {resend_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": resend_from,
+                    "to": [to_email],
+                    "subject": "Verify your Fit&Flex email address",
+                    "text": text_body,
+                },
+                timeout=12.0,
+            )
+            if resp.status_code >= 400:
+                detail_msg = resp.text[:200]
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Resend API rejected email ({resp.status_code}): {detail_msg}",
+                )
+            return True, "resend"
+        except HTTPException:
+            raise
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Failed to reach Resend email API ({type(exc).__name__}).",
+            ) from exc
 
     smtp_host = os.environ.get("SMTP_HOST", "").strip()
     if not smtp_host:
@@ -118,15 +171,10 @@ def send_verification_email(
     smtp_from = os.environ.get("SMTP_FROM", smtp_user or "noreply@ironlog.local")
 
     msg = EmailMessage()
-    msg["Subject"] = "Verify your IronLog email address"
+    msg["Subject"] = "Verify your Fit&Flex email address"
     msg["From"] = smtp_from
     msg["To"] = to_email
-    msg.set_content(
-        f"Hi @{username},\n\n"
-        f"Your IronLog email verification code is: {code}\n\n"
-        f"Or verify by opening this link:\n{verify_url}\n\n"
-        f"This code expires in 30 minutes.\n"
-    )
+    msg.set_content(text_body)
 
     tls_ctx = ssl.create_default_context()
     try:
