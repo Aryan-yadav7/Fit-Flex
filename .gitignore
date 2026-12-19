@@ -13,6 +13,10 @@ env/
 *.sqlite
 *.sqlite3
 
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
 # Editor & OS
 .vscode/*
 !.vscode/extensions.json
@@ -21,3 +25,5 @@ env/
 *.log
 *.local
 .env
+backend/.env
+frontend/.env

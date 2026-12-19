@@ -8,7 +8,12 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_DB_PATH = BASE_DIR / "ironlog.db"
+ROOT_DIR = BASE_DIR.parent
+DEFAULT_DB_PATH = (
+    ROOT_DIR / "ironlog.db"
+    if (ROOT_DIR / "ironlog.db").exists() or not (BASE_DIR / "ironlog.db").exists()
+    else BASE_DIR / "ironlog.db"
+)
 
 
 def normalize_database_url(raw: str) -> str:

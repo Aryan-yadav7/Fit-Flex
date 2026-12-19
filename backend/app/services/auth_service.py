@@ -111,9 +111,10 @@ def send_verification_email(
     Returns (sent, delivery_mode). Never exposes codes to the API response.
     """
     if "PYTEST_CURRENT_TEST" not in os.environ:
-        env_path = Path(BASE_DIR) / ".env"
-        if env_path.exists():
-            load_dotenv(dotenv_path=env_path, override=True)
+        for env_path in (Path(BASE_DIR) / ".env", Path(BASE_DIR).parent / ".env"):
+            if env_path.exists():
+                load_dotenv(dotenv_path=env_path, override=True)
+                break
 
     text_body = (
         f"Hi @{username},\n\n"

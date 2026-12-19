@@ -3,19 +3,21 @@ services:
     name: fitandflex
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && pip install -r requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
+      - key: NODE_VERSION
+        value: 20.18.1
       - key: IRONLOG_SECRET_KEY
         generateValue: true
       # Set DATABASE_URL to a PostgreSQL connection string (Render Postgres, Neon, or Supabase)
       # so user accounts, workouts, and runs persist across deploys on the Free tier.
       - key: DATABASE_URL
         sync: false
-      # Optional: Recommended on Render Free Tier (uses HTTPS, since outbound SMTP ports are blocked)
+      # Recommended on Render Free Tier (uses HTTPS, since outbound SMTP ports are blocked)
       - key: RESEND_API_KEY
         sync: false
       - key: RESEND_FROM

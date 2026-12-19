@@ -84,10 +84,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.hidden {
-  display: none !important;
-}
-
 /* Shell Layout */
 .app-layout {
   min-height: 100vh;
@@ -290,11 +286,7 @@ body {
     gap: 2px;
     border-radius: var(--radius-sm);
     cursor: pointer;
-  }
-  .mobile-link .nav-icon svg {
-    width: 18px;
-    height: 18px;
-    display: block;
+    position: relative;
   }
   .mobile-link.active {
     background: var(--accent-soft);
@@ -510,6 +502,7 @@ body {
   justify-content: center;
   gap: 6px;
   transition: background-color 0.14s ease, border-color 0.14s ease;
+  text-decoration: none;
 }
 
 .btn:hover:not(:disabled) {
@@ -528,7 +521,7 @@ body {
 }
 
 html[data-theme="dark"] .btn-primary {
-  color: #111513;
+  color: #141514;
 }
 
 .btn-primary:hover:not(:disabled) {
